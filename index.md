@@ -15,13 +15,13 @@ In order to debug your code on the HPC cluster directly utilizing allocated via 
 Soooo, in general, the pipeline is constructed such that you run a batch job on the HPC cluster that starts the browser-based VSC on the allocated resources (the compute node) and then you can access it through the browser on your local machine by creating a ssh tunnel to the remote server.
 
 ### **⬇️STEP (0)⬇️**
-Let’s start! Firstly, login into the HPC cluster and being on the login node install the open-sourced [code-server](https://github.com/coder/code-server) software. It runs the VSC and makes it accessible through the browser as a web-based application. Note that without having the admin rights, you are interested in installing a [standalone release](https://coder.com/docs/code-server/latest/install#standalone-releases). So check the version and type of the [latest release](https://github.com/coder/code-server/releases), save them in the environment variable using commands `export VERSION=<VERSION>`, `export HOSTTYPE=<HOSTTYPE>` (e.g. `export VERSION=4.103.1` snd `export HOSTTYPE=amd64`) and then run each of the following lines:
+Let’s start! Firstly, login into the HPC cluster and being on the login node install the open-sourced [code-server](https://github.com/coder/code-server) software. It runs the VSC and makes it accessible through the browser as a web-based application. Note that without having the admin rights, you are interested in installing a [standalone release](https://coder.com/docs/code-server/latest/install#standalone-releases). So check the version and build type of the [latest release](https://github.com/coder/code-server/releases), save them in the environment variable using commands `export VERSION=<VERSION>`, `export BUILDTYPE=<BUILDTYPE>` (e.g. `export VERSION=4.103.1` snd `export BUILDTYPE=amd64`) and then run each of the following lines:
 
 ```bash
 mkdir -p ~/.local/lib ~/.local/bin
-curl -fL https://github.com/coder/code-server/releases/download/v$VERSION/code-server-$VERSION-linux-$HOSTTYPE.tar.gz \
+curl -fL https://github.com/coder/code-server/releases/download/v$VERSION/code-server-$VERSION-linux-$BUILDTYPE.tar.gz \
   | tar -C ~/.local/lib -xz
-mv ~/.local/lib/code-server-$VERSION-linux-$HOSTTYPE ~/.local/lib/code-server-$VERSION
+mv ~/.local/lib/code-server-$VERSION-linux-$BUILDTYPE ~/.local/lib/code-server-$VERSION
 ln -s ~/.local/lib/code-server-$VERSION/bin/code-server ~/.local/bin/code-server
 PATH="~/.local/bin:$PATH"
 ```
