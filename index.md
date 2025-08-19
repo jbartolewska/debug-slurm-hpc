@@ -15,13 +15,13 @@ In order to debug your code on the HPC cluster directly utilizing allocated via 
 Soooo, in general, the pipeline is constructed such that you run a batch job on the HPC cluster that starts the browser-based VSC on the allocated resources (the compute node) and then you can access it through the browser on your local machine by creating a ssh tunnel to the remote server.
 
 ### **⬇️STEP (0)⬇️**
-Let’s start! Firstly, login into the HPC cluster and being on the login node install the open-sourced [code-server](https://github.com/coder/code-server) software. It runs the VSC and makes it accessible through the browser as a web-based application. Note that without having the admin rights, you are interested in installing a [standalone release](https://coder.com/docs/code-server/latest/install#standalone-releases). So check the version of the [latest release](https://github.com/coder/code-server/releases), save it in the environment variable using command `export VERSION=<VERSION>` (e.g. `export VERSION=4.90.3`), and then run each of the following lines:
+Let’s start! Firstly, login into the HPC cluster and being on the login node install the open-sourced [code-server](https://github.com/coder/code-server) software. It runs the VSC and makes it accessible through the browser as a web-based application. Note that without having the admin rights, you are interested in installing a [standalone release](https://coder.com/docs/code-server/latest/install#standalone-releases). So check the version and type of the [latest release](https://github.com/coder/code-server/releases), save them in the environment variable using commands `export VERSION=<VERSION>`, `export HOSTTYPE=<HOSTTYPE>` (e.g. `export VERSION=4.103.1` snd `export HOSTTYPE=amd64`) and then run each of the following lines:
 
 ```bash
 mkdir -p ~/.local/lib ~/.local/bin
-curl -fL https://github.com/coder/code-server/releases/download/v$VERSION/code-server-$VERSION-linux-amd64.tar.gz \
+curl -fL https://github.com/coder/code-server/releases/download/v$VERSION/code-server-$VERSION-linux-$HOSTTYPE.tar.gz \
   | tar -C ~/.local/lib -xz
-mv ~/.local/lib/code-server-$VERSION-linux-amd64 ~/.local/lib/code-server-$VERSION
+mv ~/.local/lib/code-server-$VERSION-linux-$HOSTTYPE ~/.local/lib/code-server-$VERSION
 ln -s ~/.local/lib/code-server-$VERSION/bin/code-server ~/.local/bin/code-server
 PATH="~/.local/bin:$PATH"
 ```
@@ -34,14 +34,23 @@ Next, having the code-server installed on the remote HPC cluster, let’s create
 ```bash
 #!/bin/bash
 
+if [ -z "$1" ]; then
+  echo "Error: Port argument is missing."
+  exit 1
+fi
+
 local_port=$1
 port=$(shuf -i 8000-9999 -n 1)
-ip=$(hostname -i)
+ip=$(hostname -i | cut -d' ' -f1)
 login_hostname=$SLURM_SUBMIT_HOST
-echo "ssh -o ServerAliveInterval=60 -NfL localhost:${local_port}:${ip}:${port} ${USER}@${login_hostname}" > $HOME/VSCode_tunnel
+echo "ssh -o ServerAliveInterval=60 -NL localhost:${local_port}:${ip}:${port} ${USER}@${login_hostname}" > $HOME/VSCode_tunnel
 
 PATH="~/.local/bin:$PATH"
 code-server --bind-addr=${ip}:${port} .
+```
+Make sure that the script has `770` execution rights.
+```bash
+chmod 700 ~/run_code_server.sh
 ```
 
 ### **⬇️STEP (2)⬇️**
@@ -62,7 +71,7 @@ And… the final step is to prepare the SLURM job submission script that will be
 
 # below add all the modules you’ll need to debug your code
 # module add XYZ
-srun ~/run_code_server.sh 8282
+~/run_code_server.sh 8282
 ```
 
 ### **🎉VOILÀ!🎉**
